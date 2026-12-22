@@ -1,0 +1,220 @@
+
+Processing: olist_customers_dataset.parquet
+Rows: 99441
+Columns: 5
+Duplicate rows: 0
+Memory Usage (MB): 26.59
+
+Missing Values:
+customer_id                 0
+customer_unique_id          0
+customer_zip_code_prefix    0
+customer_city               0
+customer_state              0
+dtype: int64
+
+Data Types:
+customer_id                 object
+customer_unique_id          object
+customer_zip_code_prefix     int64
+customer_city               object
+customer_state              object
+dtype: object
+------------------------------------------------------------
+
+Processing: olist_geolocation_dataset.parquet
+Rows: 1000163
+Columns: 5
+Duplicate rows: 261831
+Memory Usage (MB): 130.26
+
+Missing Values:
+geolocation_zip_code_prefix    0
+geolocation_lat                0
+geolocation_lng                0
+geolocation_city               0
+geolocation_state              0
+dtype: int64
+
+Data Types:
+geolocation_zip_code_prefix      int64
+geolocation_lat                float64
+geolocation_lng                float64
+geolocation_city                object
+geolocation_state               object
+dtype: object
+------------------------------------------------------------
+
+Processing: olist_orders_dataset.parquet
+Rows: 99441
+Columns: 8
+Duplicate rows: 0
+Memory Usage (MB): 52.9
+
+Missing Values:
+order_id                            0
+customer_id                         0
+order_status                        0
+order_purchase_timestamp            0
+order_approved_at                 160
+order_delivered_carrier_date     1783
+order_delivered_customer_date    2965
+order_estimated_delivery_date       0
+dtype: int64
+
+Data Types:
+order_id                         object
+customer_id                      object
+order_status                     object
+order_purchase_timestamp         object
+order_approved_at                object
+order_delivered_carrier_date     object
+order_delivered_customer_date    object
+order_estimated_delivery_date    object
+dtype: object
+------------------------------------------------------------
+
+Processing: olist_order_items_dataset.parquet
+Rows: 112650
+Columns: 7
+Duplicate rows: 0
+Memory Usage (MB): 35.99
+
+Missing Values:
+order_id               0
+order_item_id          0
+product_id             0
+seller_id              0
+shipping_limit_date    0
+price                  0
+freight_value          0
+dtype: int64
+
+Data Types:
+order_id                object
+order_item_id            int64
+product_id              object
+seller_id               object
+shipping_limit_date     object
+price                  float64
+freight_value          float64
+dtype: object
+------------------------------------------------------------
+
+Processing: olist_order_payments_dataset.parquet
+Rows: 103886
+Columns: 5
+Duplicate rows: 0
+Memory Usage (MB): 16.23
+
+Missing Values:
+order_id                0
+payment_sequential      0
+payment_type            0
+payment_installments    0
+payment_value           0
+dtype: int64
+
+Data Types:
+order_id                 object
+payment_sequential        int64
+payment_type             object
+payment_installments      int64
+payment_value           float64
+dtype: object
+------------------------------------------------------------
+
+Processing: olist_order_reviews_dataset.parquet
+Rows: 99224
+Columns: 7
+Duplicate rows: 0
+Memory Usage (MB): 38.01
+
+Missing Values:
+review_id                      0
+order_id                       0
+review_score                   0
+review_comment_title       87656
+review_comment_message     58247
+review_creation_date           0
+review_answer_timestamp        0
+dtype: int64
+
+Data Types:
+review_id                  object
+order_id                   object
+review_score                int64
+review_comment_title       object
+review_comment_message     object
+review_creation_date       object
+review_answer_timestamp    object
+dtype: object
+------------------------------------------------------------
+
+Processing: olist_products_dataset.parquet
+Rows: 32951
+Columns: 9
+Duplicate rows: 0
+Memory Usage (MB): 6.29
+
+Missing Values:
+product_id                      0
+product_category_name         610
+product_name_lenght           610
+product_description_lenght    610
+product_photos_qty            610
+product_weight_g                2
+product_length_cm               2
+product_height_cm               2
+product_width_cm                2
+dtype: int64
+
+Data Types:
+product_id                     object
+product_category_name          object
+product_name_lenght           float64
+product_description_lenght    float64
+product_photos_qty            float64
+product_weight_g              float64
+product_length_cm             float64
+product_height_cm             float64
+product_width_cm              float64
+dtype: object
+------------------------------------------------------------
+
+Processing: olist_sellers_dataset.parquet
+Rows: 3095
+Columns: 4
+Duplicate rows: 0
+Memory Usage (MB): 0.59
+
+Missing Values:
+seller_id                 0
+seller_zip_code_prefix    0
+seller_city               0
+seller_state              0
+dtype: int64
+
+Data Types:
+seller_id                 object
+seller_zip_code_prefix     int64
+seller_city               object
+seller_state              object
+dtype: object
+------------------------------------------------------------
+
+Processing: product_category_name_translation.parquet
+Rows: 71
+Columns: 2
+Duplicate rows: 0
+Memory Usage (MB): 0.01
+
+Missing Values:
+product_category_name            0
+product_category_name_english    0
+dtype: int64
+
+Data Types:
+product_category_name            object
+product_category_name_english    object
+dtype: object
