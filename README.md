@@ -1,4 +1,4 @@
-# olist-ecommerce-data-pipeline
+
 # Olist E-Commerce Data Warehouse
 
 An end-to-end Data Engineering project using Python and Pandas to build an ETL pipeline for the Brazilian Olist E-Commerce dataset.
