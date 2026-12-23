@@ -13,14 +13,14 @@ def transform_order_item(df,products,sellers):
     # Convert shipping_limit_date to datetime.
     df = convert_dates(
         df,
-        "shipping_limit_date"
+        ["shipping_limit_date"]
     )
     
     # Validate uniqueness of (order_id, order_item_id).
     df = validate_primary_key(
         df,
-        "order_id",
-        "order_item_id"
+        ["order_id",
+        "order_item_id"]
     )
 
     # Validate price

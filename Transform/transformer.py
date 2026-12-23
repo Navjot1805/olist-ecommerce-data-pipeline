@@ -3,9 +3,23 @@ import logging
 
 from pathlib import Path
 
+# ==========================================
+# IMPORT TRANSFORMATION FUNCTIONS
+# ==========================================
+
+from .customers import transform_customer
+from .geolocation import transform_geolocation
+from .orders import transform_orders
+from .order_item import transform_order_item
+from .order_payments import transform_order_payment
+from .reviews import transform_reviews
+
 from .products import transform_products
 from .sellers import transform_sellers
 from .category_translation import transform_category_translation
+
+# Data validation
+from .data_validations import validate_foreign_key
 
 
 class DataTransformer:
@@ -65,10 +79,15 @@ class DataTransformer:
 
         profile = {
             "total_rows": df.shape[0],
+
             "total_columns": df.shape[1],
+
             "missing_values": df.isnull().sum(),
+
             "duplicate_rows": df.duplicated().sum(),
+
             "data_types": df.dtypes,
+
             "memory_usage_mb": round(
                 df.memory_usage(deep=True).sum()
                 / (1024 * 1024),
@@ -95,8 +114,14 @@ class DataTransformer:
             profile = self.profile_data(df)
 
             print("Rows:", profile["total_rows"])
+
             print("Columns:", profile["total_columns"])
-            print("Duplicate rows:", profile["duplicate_rows"])
+
+            print(
+                "Duplicate rows:",
+                profile["duplicate_rows"]
+            )
+
             print(
                 "Memory Usage (MB):",
                 profile["memory_usage_mb"]
@@ -115,6 +140,11 @@ class DataTransformer:
     # ==========================================
 
     def save_silver(self, df, file_name):
+
+        if not isinstance(df, pd.DataFrame):
+            raise TypeError(
+                f"Cannot save invalid DataFrame: {file_name}"
+            )
 
         output_path = self.silver_dir / file_name
 
@@ -137,102 +167,255 @@ class DataTransformer:
         print("STARTING BRONZE TO SILVER PIPELINE")
         print("======================================")
 
-        # --------------------------------------
-        # STEP 1: LOAD BRONZE DATASETS
-        # --------------------------------------
+        # ======================================
+        # 1. DATASET CONFIGURATION
+        # ======================================
+
+        datasets = {
+            "customers": "olist_customers_dataset.parquet",
+            "geolocation": "olist_geolocation_dataset.parquet",
+            "orders": "olist_orders_dataset.parquet",
+            "order_items": "olist_order_items_dataset.parquet",
+            "payments": "olist_order_payments_dataset.parquet",
+            "reviews": "olist_order_reviews_dataset.parquet",
+            "products": "olist_products_dataset.parquet",
+            "sellers": "olist_sellers_dataset.parquet",
+            "translations": "product_category_name_translation.parquet"
+        }
+
+        # ======================================
+        # 2. LOAD ALL BRONZE DATASETS
+        # ======================================
 
         print("\nLoading Bronze datasets...")
 
-        products = self.load_bronze(
-            "olist_products_dataset.parquet"
+        bronze = {}
+
+        for name, filename in datasets.items():
+
+            bronze[name] = self.load_bronze(
+                filename
+            )
+
+        print("\nAll Bronze datasets loaded!")
+
+        # ======================================
+        # 3. APPLY SILVER TRANSFORMATIONS
+        # ======================================
+
+        print("\nStarting Silver transformations...")
+
+        silver = {}
+
+        # CUSTOMERS
+        print("\nTransforming Customers...")
+
+        silver["customers"] = transform_customer(
+            bronze["customers"]
         )
 
-        sellers = self.load_bronze(
-            "olist_sellers_dataset.parquet"
+        # GEOLOCATION
+        print("\nTransforming Geolocation...")
+
+        silver["geolocation"] = transform_geolocation(
+            bronze["geolocation"]
         )
 
-        translations = self.load_bronze(
-            "product_category_name_translation.parquet"
+        # ORDERS
+        print("\nTransforming Orders...")
+
+        silver["orders"] = transform_orders(
+            bronze["orders"]
         )
 
-        print("\nBronze datasets loaded successfully!")
-
-        # --------------------------------------
-        # STEP 2: TRANSFORM PRODUCTS
-        # --------------------------------------
-
+        # PRODUCTS
         print("\nTransforming Products...")
 
-        silver_products = transform_products(
-            products
+        silver["products"] = transform_products(
+            bronze["products"]
         )
 
-        print("Products transformation completed!")
-
-        # --------------------------------------
-        # STEP 3: TRANSFORM SELLERS
-        # --------------------------------------
-
+        # SELLERS
         print("\nTransforming Sellers...")
 
-        silver_sellers = transform_sellers(
-            sellers
+        silver["sellers"] = transform_sellers(
+            bronze["sellers"]
         )
 
-        print("Sellers transformation completed!")
+        # Validate required parent tables before using them
+        for name in ["products", "sellers"]:
 
-        # --------------------------------------
-        # STEP 4: TRANSFORM CATEGORY TRANSLATION
-        # --------------------------------------
+            if not isinstance(silver[name], pd.DataFrame):
+                raise TypeError(
+                    f"Transformation did not return a DataFrame: {name}"
+                )
 
+        # ORDER ITEMS
+        print("\nTransforming Order Items...")
+
+        silver["order_items"] = transform_order_item(
+            bronze["order_items"],
+            silver["products"],
+            silver["sellers"]
+        )
+
+        # PAYMENTS
+        print("\nTransforming Payments...")
+
+        silver["payments"] = transform_order_payment(
+            bronze["payments"]
+        )
+
+        # REVIEWS
+        print("\nTransforming Reviews...")
+
+        silver["reviews"] = transform_reviews(
+            bronze["reviews"]
+        )
+
+        # CATEGORY TRANSLATION
         print("\nTransforming Category Translation...")
 
-        silver_translations = transform_category_translation(
-            translations,
-            silver_products
+        silver["translations"] = transform_category_translation(
+            bronze["translations"],
+            silver["products"]
         )
 
-        print("Category Translation completed!")
+        print("\nAll Silver transformations completed!")
 
-        # --------------------------------------
-        # STEP 5: SAVE SILVER DATASETS
-        # --------------------------------------
+        # ======================================
+        # 4. VALIDATE TRANSFORMATION OUTPUTS
+        # ======================================
+
+        print("\nValidating transformation outputs...")
+
+        for name, df in silver.items():
+
+            if not isinstance(df, pd.DataFrame):
+                raise TypeError(
+                    f"Transformation did not return a DataFrame: {name}"
+                )
+
+            print(
+                f"{name}: {len(df)} rows"
+            )
+
+        print("\nTransformation output validation passed!")
+
+        # ======================================
+        # 5. FOREIGN KEY VALIDATION
+        # ======================================
+
+        print("\nStarting Foreign Key Validation...")
+
+        relationships = [
+            ("orders", "customers", "customer_id", "customer_id"),
+
+            ("order_items", "orders", "order_id", "order_id"),
+
+            ("order_items", "products", "product_id", "product_id"),
+
+            ("order_items", "sellers", "seller_id", "seller_id"),
+
+            ("payments", "orders", "order_id", "order_id"),
+
+            ("reviews", "orders", "order_id", "order_id")
+        ]
+
+        for child, parent, foreign_key, primary_key in relationships:
+
+            print(
+                f"\nValidating {child} -> {parent}"
+            )
+
+            validate_foreign_key(
+                silver[child],
+                silver[parent],
+                foreign_key,
+                primary_key
+            )
+
+        print("\nForeign Key Validation Completed!")
+
+        # ======================================
+        # 6. SILVER DATA QUALITY REPORT
+        # ======================================
+
+        print("\n======================================")
+        print("SILVER DATA QUALITY REPORT")
+        print("======================================")
+
+        for name, df in silver.items():
+
+            print(f"\nDataset: {name}")
+
+            print(
+                "Bronze Rows:",
+                len(bronze[name])
+            )
+
+            print(
+                "Silver Rows:",
+                len(df)
+            )
+
+            print(
+                "Silver Columns:",
+                len(df.columns)
+            )
+
+            print(
+                "Duplicate Rows:",
+                df.duplicated().sum()
+            )
+
+            print("\nMissing Values:")
+            print(df.isna().sum().to_string())
+
+            print("\nData Types:")
+            print(df.dtypes.to_string())
+
+            print("-" * 60)
+
+        # ======================================
+        # 7. SAVE ALL SILVER DATASETS
+        # ======================================
 
         print("\nSaving Silver datasets...")
 
-        self.save_silver(
-            silver_products,
-            "olist_products_dataset.parquet"
-        )
+        for name, filename in datasets.items():
 
-        self.save_silver(
-            silver_sellers,
-            "olist_sellers_dataset.parquet"
-        )
+            self.save_silver(
+                silver[name],
+                filename
+            )
 
-        self.save_silver(
-            silver_translations,
-            "product_category_name_translation.parquet"
-        )
-
-        # --------------------------------------
-        # STEP 6: PIPELINE SUMMARY
-        # --------------------------------------
+        # ======================================
+        # 8. PIPELINE SUMMARY
+        # ======================================
 
         print("\n======================================")
-        print("SILVER PIPELINE SUMMARY")
+        print("SILVER PIPELINE COMPLETED")
         print("======================================")
 
-        print(
-            f"Products: {len(silver_products)} rows"
+        print(f"Total datasets processed: {len(silver)}")
+
+        total_bronze_rows = sum(
+            len(df) for df in bronze.values()
+        )
+
+        total_silver_rows = sum(
+            len(df) for df in silver.values()
         )
 
         print(
-            f"Sellers: {len(silver_sellers)} rows"
+            f"Total Bronze Rows: {total_bronze_rows}"
         )
 
         print(
-            f"Categories: {len(silver_translations)} rows"
+            f"Total Silver Rows: {total_silver_rows}"
         )
 
-        print("\nSilver Layer completed successfully!")
+        print("\nAll Silver datasets saved successfully!")
+
+        return silver

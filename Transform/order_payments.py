@@ -1,46 +1,99 @@
 from .common import (
     validate_primary_key,
-    remove_duplicates,
-    convert_dates,
     standardize_strings
-    )
+)
+
 
 def transform_order_payment(df):
 
-    df =df.copy()
+    df = df.copy()
 
-    # Validate payment_value >= 0.
-    if not (df["payment_value"] >= 0).any():
-        raise ValueError("Payment found Zero!")
+    # ======================================
+    # STEP 1: VALIDATE PAYMENT VALUES
+    # ======================================
 
-    # Examine zero-payment records.
-    zero_payments = df[df["payment_value"] == 0]
+    # Missing payment values are invalid
+    if df["payment_value"].isna().any():
+        raise ValueError(
+            "Missing payment values found!"
+        )
 
-    print("Zero payment records:")
-    print(zero_payments)
+    # Negative payment values are invalid
+    if (df["payment_value"] < 0).any():
+        raise ValueError(
+            "Negative payment values found!"
+        )
 
-    # Validate payment sequence numbers
-    if df["payment_sequence"].isna().any():
-        raise ValueError("Missing payment sequence numbers!")
+    # ======================================
+    # STEP 2: EXAMINE ZERO PAYMENTS
+    # ======================================
 
-    # Check positive sequence numbers
-    if (df["payment_sequential"] < 1).any():
-        raise ValueError("Invalid payment sequence numbers!")
+    zero_payments = df[
+        df["payment_value"] == 0
+    ]
 
-    # Check duplicate sequences within an order
-    duplicates = df.duplicated(
-        subset=["order_id", "payment_sequential"]
+    print(
+        f"Zero payment records: {len(zero_payments)}"
     )
 
-    if duplicates.any():
-        raise ValueError("Duplicate payment sequence numbers!")
+    # Preserve zero payments for investigation
+    # Do not delete or replace them
+
+    # ======================================
+    # STEP 3: VALIDATE PAYMENT SEQUENCE
+    # ======================================
+
+    if df["payment_sequential"].isna().any():
+        raise ValueError(
+            "Missing payment sequence numbers!"
+        )
+
+    if (df["payment_sequential"] < 1).any():
+        raise ValueError(
+            "Invalid payment sequence numbers!"
+        )
+
+    # ======================================
+    # STEP 4: VALIDATE COMPOSITE PRIMARY KEY
+    # ======================================
+
+    df = validate_primary_key(
+        df,
+        ["order_id", "payment_sequential"]
+    )
+
+    # ======================================
+    # STEP 5: STANDARDIZE PAYMENT TYPE
+    # ======================================
 
     df = standardize_strings(
         df,
-        "payment_type"
-        .str.strip()
-        .str.lower()
-        .str.replace(" ","_")
+        ["payment_type"]
     )
-   
+
+    df["payment_type"] = (
+        df["payment_type"]
+        .str.lower()
+        .str.replace(" ", "_", regex=False)
+    )
+
+    # ======================================
+    # STEP 6: VALIDATE PAYMENT TYPE
+    # ======================================
+
+    if (
+        df["payment_type"].isna()
+        |
+        df["payment_type"].eq("").fillna(False)
+    ).any():
+        raise ValueError(
+            "Missing or empty payment types found!"
+        )
+
+    # ======================================
+    # STEP 7: RETURN CLEANED DATA
+    # ======================================
+
+    print("Payment transformation completed!")
+
     return df

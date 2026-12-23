@@ -23,13 +23,15 @@ def transform_orders(df):
     )
 
     #Convert date columns
+    
     date_columns = [
-        "order_purchase_timestamp",
-        "order_approved_at",
-        "order_delievered_customer_date",
-        "order_delievered_carrier_date",
-        "order_estimated_delievery_date"
-    ]
+    "order_purchase_timestamp",
+    "order_approved_at",
+    "order_delivered_carrier_date",
+    "order_delivered_customer_date",
+    "order_estimated_delivery_date"
+]
+    
 
     df = convert_dates(
         df,
@@ -48,12 +50,19 @@ def transform_orders(df):
             "Invalid or missing purchase timestamps"
         )
 
-    df["invalid_delievery_sequence"] = (
-        df["order_delievered_customer_rate"].notna()
-        &
-        (df["order_delievered_customer_date"]
+    # Flag invalid delivery sequences
+    df["invalid_delivery_sequence"] = (
+        df["order_delivered_customer_date"].notna()
+    &
+    (
+        df["order_delivered_customer_date"]
         <
         df["order_purchase_timestamp"]
-        )
     )
+   )
+
+    return df
+
+
+
     

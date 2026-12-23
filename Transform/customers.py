@@ -4,7 +4,7 @@ from .common import (
 )
 
 def transform_customer(df):
-    df = df.copy
+    df = df.copy()
 
     #standardize text
     df = standardize_strings(

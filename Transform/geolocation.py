@@ -27,6 +27,11 @@ def transform_geolocation(df):
         |
         ~df["geolocation_lng"].between(-180,180)
     )
+
+    print(
+    df["geolocation"]["invalid_coordinates"].sum()
+)
     return df
+
 
 

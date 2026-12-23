@@ -25,10 +25,22 @@ def remove_duplicates(df):
     return df.drop_duplicates()
 
 
-def validate_primary_key(df, column):
+def validate_primary_key(df, columns):
 
-    if df[column].isna().any():
+    # Support single and composite primary keys
+    if isinstance(columns, str):
+        columns = [columns]
+
+    # Check NULL values in primary key columns
+    if df[columns].isna().any().any():
         raise ValueError(
-            f"Null primary keys found in {column}"
+            f"Null values found in primary key: {columns}"
         )
+
+    # Check duplicate primary key combinations
+    if df.duplicated(subset=columns).any():
+        raise ValueError(
+            f"Duplicate primary keys found: {columns}"
+        )
+
     return df
